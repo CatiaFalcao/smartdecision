@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartDecision</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     TOPBAR
+════════════════════════════════════════════════════════════ -->
+<header class="topbar">
+  <div class="topbar-brand">Smart<span>Decision</span></div>
+  <nav class="topbar-nav">
+    <a href="#" data-page="dashboard" onclick="navigate('dashboard');return false;">📈 Dashboard</a>
+    <a href="#" data-page="custo"     onclick="navigate('custo');return false;">🔧 Custo Interno</a>
+    <a href="#" data-page="base"      onclick="navigate('base');return false;">📊 Base IPI</a>
+    <a href="#" data-page="capacidade" onclick="navigate('capacidade');return false;">🏭 Capacidade</a>
+    <a href="#" data-page="config"    onclick="navigate('config');return false;">⚙️ Config</a>
+  </nav>
+  <div class="topbar-status">
+    <span class="dot" id="status-dot"></span>
+    <span id="status-txt">Carregando...</span>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════
+     PÁGINA: DASHBOARD
+════════════════════════════════════════════════════════════ -->
+<main id="page-dashboard" class="page">
+  <div class="page-header">
+    <h1>📈 Dashboard Executivo</h1>
+    <p>Visão consolidada de todos os itens avaliados — Oficina Ribas do Rio Pardo</p>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Itens na Base</div>
+      <div class="kpi-value text-verde" id="kpi-total">—</div>
+      <div class="kpi-sub">itens avaliados</div>
+    </div>
+    <div class="kpi-card gold">
+      <div class="kpi-label">Prioridade Fabricação</div>
+      <div class="kpi-value text-gold" id="kpi-prio">—</div>
+      <div class="kpi-sub">prontos para internalizar</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Economia Anual Projetada</div>
+      <div class="kpi-value text-verde" id="kpi-eco">—</div>
+      <div class="kpi-sub">vs. compra externa</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Maior IPI</div>
+      <div class="kpi-value text-warn" id="kpi-ipi">—</div>
+      <div class="kpi-sub">índice de prioridade</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🏆 Ranking por IPI (Top 10)</div>
+      <div id="dash-ranking">
+        <div class="empty-state"><div class="icon">📊</div><p>Carregando...</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Distribuição por Classificação</div>
+      <div id="dash-dist"></div>
+
+      <div class="card-title mt-24">⚡ Ações Rápidas</div>
+      <div class="btn-bar">
+        <button class="btn btn-outline" onclick="navigate('custo')">➕ Novo Custo Interno</button>
+        <button class="btn btn-outline" onclick="navigate('base')">➕ Novo Item IPI</button>
+        <button class="btn btn-primary" onclick="exportJSON()">📥 Exportar Backup</button>
+        <button class="btn btn-outline" onclick="importJSON()">📤 Importar JSON</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════════════════════
+     PÁGINA: CUSTO INTERNO
+════════════════════════════════════════════════════════════ -->
+<main id="page-custo" class="page">
+  <div class="page-header">
+    <h1>🔧 Custo Interno de Fabricação</h1>
+    <p>Calcule o custo total real por componente: material + mão de obra + overhead</p>
+  </div>
+
+  <div class="btn-bar" style="margin-bottom:20px">
+    <button class="btn btn-primary" onclick="openCustoModal()">➕ Novo Item</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗂 Itens Cadastrados</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID Item</th>
+            <th>Descrição</th>
+            <th>Célula</th>
+            <th>Tempo (h)</th>
+            <th>Custo Material</th>
+            <th>Custo Total</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="custo-list">
+          <tr><td colspan="7"><div class="empty-state"><div class="icon">🔧</div><p>Carregando...</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ℹ️ Como funciona o cálculo</div>
+    <div class="grid-3" style="gap:12px;font-size:13px;color:var(--cinza)">
+      <div>
+        <strong style="color:var(--branco)">Mão de Obra</strong><br>
+        Tempo Fabricação × Custo Hora Oficina
+      </div>
+      <div>
+        <strong style="color:var(--branco)">Custo Direto</strong><br>
+        MO + Material + Componentes + Energia + Depreciação
+      </div>
+      <div>
+        <strong style="color:var(--branco)">Custo Total</strong><br>
+        Direto + (Direto × Overhead%)
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════════════════════
+     PÁGINA: BASE INTERNALIZAÇÃO / IPI
+════════════════════════════════════════════════════════════ -->
+<main id="page-base" class="page">
+  <div class="page-header">
+    <h1>📊 Base de Internalização — IPI</h1>
+    <p>Modelo preditivo de priorização: IPI = 40% Lead Time + 30% Economia + 20% Impacto + 10% Complexidade</p>
+  </div>
+
+  <div class="btn-bar" style="margin-bottom:20px">
+    <button class="btn btn-primary" onclick="openBaseModal()">➕ Novo Item</button>
+    <button class="btn btn-outline" onclick="renderBase()">🔄 Recalcular IPI</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏆 Ranking de Priorização</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ID Item</th>
+            <th>Componente</th>
+            <th>Ativo</th>
+            <th>Lead Time</th>
+            <th>Custo Interno</th>
+            <th>Economia</th>
+            <th>IPI</th>
+            <th>Veredito</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="base-list">
+          <tr><td colspan="10"><div class="empty-state"><div class="icon">📊</div><p>Carregando...</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧮 Legenda IPI</div>
+    <div class="grid-4" style="gap:12px">
+      <div style="text-align:center;padding:12px;background:rgba(82,183,136,0.08);border-radius:8px;border:1px solid var(--verde-xp)">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;color:var(--verde-xp)">≥ 0,75</div>
+        <div style="font-size:12px;color:var(--verde-xp);margin-top:4px">PRIORIDADE ESTRATÉGICA</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:rgba(233,196,106,0.08);border-radius:8px;border:1px solid var(--gold)">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;color:var(--gold)">0,60 – 0,75</div>
+        <div style="font-size:12px;color:var(--gold);margin-top:4px">PRIORIDADE ALTA</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:rgba(244,162,97,0.08);border-radius:8px;border:1px solid var(--warn)">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;color:var(--warn)">0,40 – 0,60</div>
+        <div style="font-size:12px;color:var(--warn);margin-top:4px">OPORTUNIDADE</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:rgba(230,57,70,0.08);border-radius:8px;border:1px solid var(--danger)">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;color:var(--danger)">&lt; 0,40</div>
+        <div style="font-size:12px;color:var(--danger);margin-top:4px">BAIXA PRIORIDADE</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════════════════════
+     PÁGINA: CAPACIDADE OFICINA
+════════════════════════════════════════════════════════════ -->
+<main id="page-capacidade" class="page">
+  <div class="page-header">
+    <h1>🏭 Capacidade da Oficina</h1>
+    <p>Valide se a capacidade produtiva suporta os itens com "Prioridade Fabricação"</p>
+  </div>
+
+  <div class="btn-bar" style="margin-bottom:20px">
+    <button class="btn btn-primary" onclick="openCapModal()">➕ Nova Célula</button>
+    <button class="btn btn-outline" onclick="renderCapacidade()">🔄 Atualizar</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 Utilização por Célula (mensal)</div>
+      <div id="cap-bars">
+        <div class="empty-state"><div class="icon">🏭</div><p>Carregando...</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">ℹ️ Fórmula de Capacidade</div>
+      <div style="font-size:13px;color:var(--cinza);line-height:1.8">
+        <strong style="color:var(--verde-xp)">Capacidade Mensal (h) =</strong><br>
+        Qtd. Equipamentos × Horas/Turno × Turnos × Eficiência × 22 dias<br><br>
+        <strong style="color:var(--verde-xp)">Horas Demandadas =</strong><br>
+        Somatório do tempo de fabricação de todos os itens classificados como<br>
+        <span style="color:var(--gold)">PRIORIDADE FABRICAÇÃO</span> (média mensal do volume anual)
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗂 Células Cadastradas</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Célula</th>
+            <th>Equipamentos</th>
+            <th>H/Turno</th>
+            <th>Turnos</th>
+            <th>Eficiência</th>
+            <th>Cap. Mensal</th>
+            <th>Demandado</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="cap-list">
+          <tr><td colspan="9"><div class="empty-state"><div class="icon">🏭</div><p>Carregando...</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════════════════════
+     PÁGINA: CONFIGURAÇÃO
+════════════════════════════════════════════════════════════ -->
+<main id="page-config" class="page">
+  <div class="page-header">
+    <h1>⚙️ Configuração</h1>
+    <p>Configure a conexão com JSONBin.io para armazenamento na nuvem</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">☁️ JSONBin.io — Banco de Dados</div>
+    <div class="alert alert-info">
+      ℹ️ O app funciona offline usando o armazenamento local do navegador. Configure o JSONBin para sincronizar na nuvem e acessar de qualquer dispositivo.
+    </div>
+    <div class="grid-2" style="gap:16px">
+      <div class="form-group">
+        <label>X-Master-Key (API Key)</label>
+        <input type="password" id="cfg-apikey" placeholder="$2b$10$..." />
+      </div>
+      <div class="form-group">
+        <label>Bin ID</label>
+        <input type="text" id="cfg-binid" placeholder="64abc123def456..." />
+      </div>
+    </div>
+    <div class="btn-bar">
+      <button class="btn btn-primary" onclick="saveConfig()">💾 Salvar Configuração</button>
+      <button class="btn btn-outline" onclick="testConnection()">🔌 Testar Conexão</button>
+    </div>
+    <div id="cfg-result" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📖 Passo a Passo — JSONBin</div>
+    <ol style="font-size:13px;color:var(--cinza);line-height:2.2;padding-left:20px">
+      <li>Acesse <strong style="color:var(--branco)">jsonbin.io</strong> e crie uma conta gratuita</li>
+      <li>Clique em <strong style="color:var(--verde-xp)">+ New Bin</strong> e crie com o conteúdo: <code style="background:var(--aco-soft);padding:2px 6px;border-radius:4px">{"custo_interno":[],"base_internalizacao":[],"capacidade_oficina":[]}</code></li>
+      <li>Copie o <strong style="color:var(--branco)">Bin ID</strong> (mostrado no URL ou no painel)</li>
+      <li>Vá em <strong style="color:var(--branco)">API Keys</strong> no menu lateral e crie uma chave</li>
+      <li>Cole ambos nos campos acima e clique em <strong style="color:var(--verde-xp)">Salvar</strong></li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗂 Dados Locais</div>
+    <div class="btn-bar">
+      <button class="btn btn-primary" onclick="exportJSON()">📥 Exportar Backup JSON</button>
+      <button class="btn btn-outline" onclick="importJSON()">📤 Importar JSON</button>
+      <button class="btn btn-danger" onclick="resetData()">🗑 Limpar Todos os Dados</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 Sobre o Sistema</div>
+    <div style="font-size:13px;color:var(--cinza);line-height:1.8">
+      <strong style="color:var(--branco)">SmartDecision</strong><br>
+      Unidade: Ribas do Rio Pardo — Oficina Florestal<br>
+      Modelo IPI: Lead Time (40%) + Economia (30%) + Impacto Operacional (20%) + Complexidade (10%)<br>
+      Versão: 1.0 · Tecnologia: HTML/CSS/JS + JSONBin.io
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: CUSTO INTERNO
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-custo">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-custo-title">Novo Item — Custo Interno</h2>
+      <button class="modal-close" onclick="closeCustoModal()">✕</button>
+    </div>
+
+    <div class="grid-2" style="gap:14px">
+      <div class="form-group">
+        <label>ID do Item *</label>
+        <input type="text" id="ci_id_item" placeholder="Ex: CIL-001" />
+      </div>
+      <div class="form-group">
+        <label>Descrição *</label>
+        <input type="text" id="ci_descricao" placeholder="Ex: Cilindro Hidráulico Direção" />
+      </div>
+      <div class="form-group">
+        <label>Célula Produtiva</label>
+        <select id="ci_celula">
+          <option value="">Selecionar...</option>
+          <option>CNC / Usinagem</option>
+          <option>Caldeiraria</option>
+          <option>Eletroeletrônica</option>
+          <option>Montagem</option>
+          <option>Soldagem</option>
+          <option>Cilindros</option>
+          <option>Motores</option>
+          <option>Recuperação</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tempo de Fabricação (h)</label>
+        <input type="number" id="ci_tempo" step="0.5" min="0" oninput="recalcCusto()" placeholder="0,0" />
+      </div>
+      <div class="form-group">
+        <label>Custo Material (R$)</label>
+        <input type="number" id="ci_material" step="0.01" min="0" oninput="recalcCusto()" placeholder="0,00" />
+      </div>
+      <div class="form-group">
+        <label>Custo Componentes (R$)</label>
+        <input type="number" id="ci_componentes" step="0.01" min="0" oninput="recalcCusto()" placeholder="0,00" />
+      </div>
+      <div class="form-group">
+        <label>Custo Hora Oficina (R$/h)</label>
+        <input type="number" id="ci_hora" step="0.01" min="0" oninput="recalcCusto()" placeholder="0,00" />
+      </div>
+      <div class="form-group">
+        <label>Energia (R$)</label>
+        <input type="number" id="ci_energia" step="0.01" min="0" oninput="recalcCusto()" placeholder="0,00" />
+      </div>
+      <div class="form-group">
+        <label>Depreciação (R$)</label>
+        <input type="number" id="ci_depreciacao" step="0.01" min="0" oninput="recalcCusto()" placeholder="0,00" />
+      </div>
+      <div class="form-group">
+        <label>Overhead (%)</label>
+        <input type="number" id="ci_overhead" step="1" min="0" max="100" oninput="recalcCusto()" placeholder="25" />
+      </div>
+    </div>
+
+    <div style="background:var(--aco-soft);border-radius:8px;padding:16px;margin-top:16px">
+      <div class="card-title" style="margin-bottom:12px">🧮 Cálculo Automático</div>
+      <div class="grid-2" style="gap:12px">
+        <div class="form-group"><label>Mão de Obra (R$)</label><input type="text" id="ci_mdo_calc" readonly /></div>
+        <div class="form-group"><label>Custo Direto (R$)</label><input type="text" id="ci_dir_calc" readonly /></div>
+        <div class="form-group"><label>Custo Indireto (R$)</label><input type="text" id="ci_ind_calc" readonly /></div>
+        <div class="form-group"><label>💰 Custo Total (R$)</label><input type="text" id="ci_total_calc" readonly /></div>
+      </div>
+    </div>
+
+    <div class="btn-bar">
+      <button class="btn btn-primary" onclick="saveCusto()">💾 Salvar Item</button>
+      <button class="btn btn-outline" onclick="closeCustoModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: BASE INTERNALIZAÇÃO
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-base">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-base-title">Novo Item — Base de Internalização</h2>
+      <button class="modal-close" onclick="closeBaseModal()">✕</button>
+    </div>
+
+    <div class="grid-2" style="gap:14px">
+      <div class="form-group">
+        <label>ID do Item * (igual ao Custo Interno)</label>
+        <input type="text" id="bi_id_item" placeholder="Ex: CIL-001" />
+      </div>
+      <div class="form-group">
+        <label>Área Cliente</label>
+        <select id="bi_area">
+          <option value="">Selecionar...</option>
+          <option>Florestal</option>
+          <option>Colheita</option>
+          <option>Plantio</option>
+          <option>Transporte</option>
+          <option>Manutenção</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Ativo</label>
+        <input type="text" id="bi_ativo" placeholder="Ex: Forwarder, Trator, Caminhão..." />
+      </div>
+      <div class="form-group">
+        <label>Sistema</label>
+        <input type="text" id="bi_sistema" placeholder="Ex: Hidráulico, Elétrico..." />
+      </div>
+      <div class="form-group">
+        <label>Subsistema</label>
+        <input type="text" id="bi_subsistema" placeholder="Ex: Cilindro de direção" />
+      </div>
+      <div class="form-group">
+        <label>Componente *</label>
+        <input type="text" id="bi_componente" placeholder="Nome do componente" />
+      </div>
+      <div class="form-group span-2">
+        <label>Subcomponente (opcional)</label>
+        <input type="text" id="bi_subcomp" placeholder="Detalhamento adicional" />
+      </div>
+      <div class="form-group">
+        <label>Impacto Operacional</label>
+        <select id="bi_impacto">
+          <option value="">Selecionar...</option>
+          <option>Alto</option>
+          <option>Médio</option>
+          <option>Baixo</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Lead Time Fornecedor (dias)</label>
+        <input type="number" id="bi_lt" min="0" placeholder="Ex: 75" />
+      </div>
+      <div class="form-group">
+        <label>Volume Anual (un/ano)</label>
+        <input type="number" id="bi_vol" min="0" placeholder="Ex: 12" />
+      </div>
+      <div class="form-group">
+        <label>Valor Unitário Fornecedor (R$)</label>
+        <input type="number" id="bi_vuf" step="0.01" min="0" placeholder="Ex: 980,00" />
+      </div>
+      <div class="form-group">
+        <label>Capacidade Técnica Interna</label>
+        <select id="bi_captec">
+          <option value="">Selecionar...</option>
+          <option>Sim</option>
+          <option>Não</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Complexidade</label>
+        <select id="bi_complex">
+          <option value="">Selecionar...</option>
+          <option>Alto</option>
+          <option>Médio</option>
+          <option>Baixo</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="alert alert-info mt-16">
+      ℹ️ O Custo Total Interno é puxado automaticamente da aba <strong>Custo Interno</strong> pelo ID do Item. Certifique-se de que o ID é idêntico.
+    </div>
+
+    <div class="btn-bar">
+      <button class="btn btn-primary" onclick="saveBase()">💾 Salvar Item</button>
+      <button class="btn btn-outline" onclick="closeBaseModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: CAPACIDADE OFICINA
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-cap">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <h2>Célula Produtiva</h2>
+      <button class="modal-close" onclick="closeCapModal()">✕</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label>Célula Produtiva *</label>
+        <select id="cap_celula">
+          <option value="">Selecionar...</option>
+          <option>CNC / Usinagem</option>
+          <option>Caldeiraria</option>
+          <option>Eletroeletrônica</option>
+          <option>Montagem</option>
+          <option>Soldagem</option>
+          <option>Cilindros</option>
+          <option>Motores</option>
+          <option>Recuperação</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Quantidade de Equipamentos</label>
+        <input type="number" id="cap_qtd" min="1" placeholder="Ex: 2" />
+      </div>
+      <div class="form-group">
+        <label>Horas por Turno</label>
+        <input type="number" id="cap_hpt" min="1" max="12" placeholder="Ex: 8" />
+      </div>
+      <div class="form-group">
+        <label>Quantidade de Turnos</label>
+        <select id="cap_turnos">
+          <option value="">Selecionar...</option>
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Eficiência (%)</label>
+        <input type="number" id="cap_ef" min="1" max="100" placeholder="Ex: 85" />
+      </div>
+    </div>
+
+    <div class="btn-bar">
+      <button class="btn btn-primary" onclick="saveCap()">💾 Salvar Célula</button>
+      <button class="btn btn-outline" onclick="closeCapModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // Configuração persistente
+  function saveConfig() {
+    const key = document.getElementById("cfg-apikey").value.trim();
+    const bin = document.getElementById("cfg-binid").value.trim();
+    if (!key || !bin) { toast("Preencha API Key e Bin ID!", "err"); return; }
+    CONFIG.apiKey = key;
+    CONFIG.binId  = bin;
+    localStorage.setItem("smartdecision_config", JSON.stringify({ apiKey: key, binId: bin }));
+    toast("✅ Configuração salva!");
+    document.getElementById("cfg-result").innerHTML = `<div class="alert alert-success">Configuração salva. Clique em "Testar Conexão" para verificar.</div>`;
+  }
+
+  async function testConnection() {
+    document.getElementById("cfg-result").innerHTML = `<div class="alert alert-info">🔌 Testando conexão...</div>`;
+    try {
+      const data = await API.load();
+      document.getElementById("cfg-result").innerHTML = `<div class="alert alert-success">✅ Conexão bem-sucedida! Bin encontrado com ${Object.keys(data).length} coleções.</div>`;
+      updateStatusDot(true);
+    } catch (e) {
+      document.getElementById("cfg-result").innerHTML = `<div class="alert alert-error">❌ Falha: ${e.message}</div>`;
+    }
+  }
+
+  function resetData() {
+    if (!confirm("⚠️ Isto apagará TODOS os dados locais. Tem certeza?")) return;
+    DB = { custo_interno: [], base_internalizacao: [], capacidade_oficina: [] };
+    localStorage.removeItem("smartdecision_data");
+    navigate(currentPage);
+    toast("🗑 Dados limpos!");
+  }
+
+  // Carregar config salva
+  const savedConfig = JSON.parse(localStorage.getItem("smartdecision_config") || "{}");
+  if (savedConfig.apiKey) {
+    CONFIG.apiKey = savedConfig.apiKey;
+    CONFIG.binId  = savedConfig.binId;
+    document.addEventListener("DOMContentLoaded", () => {
+      const k = document.getElementById("cfg-apikey");
+      const b = document.getElementById("cfg-binid");
+      if (k) k.value = savedConfig.apiKey;
+      if (b) b.value = savedConfig.binId;
+    });
+  }
+</script>
+</body>
+</html>
